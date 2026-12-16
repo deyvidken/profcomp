@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha de Nivelamento e Progressão Digital</title>
+<meta name="description" content="Cartilha digital interativa para gestores, coordenadores e professores: diagnóstico, trilha de cursos, parceria, currículo e atividades plugadas de Computação.">
+<meta property="og:title" content="Trilha de Nivelamento e Progressão Digital">
+<meta property="og:description" content="Cartilha digital interativa: diagnóstico, trilha de cursos, parceria, currículo e atividades plugadas.">
+<meta property="og:type" content="website">
+<!-- Depois de publicar, troque pelo endereço completo, por exemplo https://usuario.github.io/repositorio/imagem-de-capa.png -->
+<meta property="og:image" content="imagem-de-capa.png">
+<meta name="theme-color" content="#0B4A40">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="manifest" href="manifesto.webmanifest">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<a class="pular" href="#livro">Ir para a cartilha</a>
+<header class="barra">
+  <button class="marca" data-ir="capa" title="Voltar à capa"></button>
+  <nav class="ferramentas" aria-label="Ferramentas">
+    <button data-acao="sumario">Sumário</button>
+    <button data-acao="buscar">Buscar</button>
+    <button data-acao="modo" aria-pressed="false">Letra maior</button>
+    <button data-acao="compartilhar">Copiar link</button>
+    <button data-acao="imprimir">Imprimir ou PDF</button>
+    <button data-acao="painel" class="so-autor">Painel do autor</button>
+  </nav>
+</header>
+<main class="palco" id="palco">
+  <button class="virar ant" data-acao="anterior" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="moldura" id="moldura"><div class="livro" id="livro" tabindex="-1"></div><nav class="abas" id="abas" aria-label="Módulos"></nav></div>
+  <button class="virar prox" data-acao="proxima" aria-label="Próxima página"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</main>
+<footer class="progresso"><div class="trilho" id="trilho"></div><output id="contador"></output></footer>
+<aside class="painel" id="painel" aria-label="Painel do autor" hidden></aside>
+<dialog id="janela"></dialog>
+<div id="aviso" role="status"></div>
+<div id="impressao"></div>
+<noscript>Esta cartilha precisa de JavaScript ativado no navegador.</noscript>
+<script src="js/ilustracoes.js"></script>
+<script>
+/* Na internet, busca sempre a versão mais nova do conteúdo. */
+(function(){var v=/^http/.test(location.protocol)?'?v='+Date.now():'';
+['js/conteudo.js'+v,'js/cartilha.js','js/painel.js'].forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;document.body.appendChild(s)})})();
+</script>
+</body>
+</html>
