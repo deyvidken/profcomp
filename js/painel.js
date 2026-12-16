@@ -76,6 +76,7 @@ const AB = {
     <label>Token de acesso</label><input id="g-token" type="password" value="${esc(token)}" autocomplete="off" placeholder="github_pat_..."><p class="mini">O token é a sua chave de autor. Ele vai direto ao GitHub e não fica salvo: some ao fechar a página. O passo a passo para criar está no README do repositório.</p>
     <div class="ac"><button class="bt cheio" data-publicar>Publicar</button></div><div id="g-msg" aria-live="polite"></div>
     <h3>Cópia de segurança</h3><p>Baixe o arquivo <strong>conteudo.js</strong>. Você pode guardar ou trocar à mão na pasta <strong>js</strong> do repositório.</p><div class="ac"><button class="bt" data-exporta>Baixar conteudo.js</button></div><label>Abrir um arquivo salvo</label><input type="file" accept=".js,.json" data-importa>
+    <h3>Usuário e senha do painel</h3><p>Para trocar, preencha e depois publique.</p><label>Novo usuário</label><input id="a-u" autocomplete="off"><label>Nova senha</label><input id="a-s" type="password" autocomplete="new-password"><label>Repita a nova senha</label><input id="a-t" type="password" autocomplete="new-password"><div class="ac"><button class="bt" data-troca>Trocar acesso</button></div>
     <h3>Voltar atrás</h3><p>Descarta o rascunho deste navegador e volta ao conteúdo publicado.</p><div class="ac"><button class="bt" data-restaura>Descartar rascunho</button></div>`;
   }
 };
@@ -87,14 +88,43 @@ function pintar(manter = true) {
   pn.innerHTML = `<header><h2>Painel do autor<button data-sair>Sair</button></h2><div class="ab">${[['pagina', 'Conteúdo'], ['paginas', 'Páginas'], ['dados', 'Dados'], ['aparencia', 'Visual'], ['publicar', 'Publicar']].map(a => `<button data-aba="${a[0]}" aria-pressed="${a[0] === aba}">${a[1]}</button>`).join('')}</div></header><div class="corpo">${AB[aba]()}</div><footer><span>${sujo ? 'Rascunho salvo neste navegador' : 'Nenhuma mudança ainda'}</span><button class="bt" data-desfaz ${desfazer.length ? '' : 'disabled'}>Desfazer</button></footer>`;
   if (y) $('.corpo', pn).scrollTop = y;
 }
-App.abrirPainel = () => {
-  if (App.editando) return;
-  const r = guarda.ler('rascunho', null); if (r?.paginas && r?.dados) { App.doc = r; sujo = true; App.aviso('Rascunho anterior carregado') }
+/* ---------- acesso ao painel ----------
+   A senha nunca é gravada: guarda-se só um resumo dela (PBKDF2), em CONTEUDO.acesso.
+   A tela evita edições por curiosos. O que protege a publicação é o token do GitHub. */
+let liberado = false, erros = 0;
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), de64 = x => Uint8Array.from(atob(x), q => q.charCodeAt(0));
+const VOLTAS = 310000;
+async function resumir(usuario, senha, sal, voltas) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(usuario.trim().toLowerCase() + '\n' + senha.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: voltas }, k, 256));
+}
+async function novoAcesso(u, s) { const sal = crypto.getRandomValues(new Uint8Array(16)); return { sal: b64(sal), voltas: VOLTAS, resumo: await resumir(u, s, sal, VOLTAS) } }
+const problema = (u, s, t) => u.trim().length < 3 ? 'O usuário precisa de 3 caracteres ou mais.' : s.length < 10 ? 'A senha precisa de 10 caracteres ou mais.' : s !== t ? 'As duas senhas estão diferentes.' : '';
+const caixa = (n, r, tipo, ac) => `<label class="rot" style="margin-top:12px">${r}<input class="tx" name="${n}" type="${tipo}" autocomplete="${ac}" autocapitalize="off" spellcheck="false" required></label>`;
+function pedirAcesso() {
+  if (!crypto.subtle) return App.aviso('Abra a cartilha pelo endereço com https para entrar no painel');
+  const a = original.acesso, criar = !a;
+  const j = App.janela(`<h2>${criar ? 'Crie o acesso do autor' : 'Entrar no painel do autor'}</h2><p>${criar ? 'Este é o primeiro acesso. Escolha um usuário e uma senha. Eles passam a valer para todos depois que você publicar.' : 'Área restrita ao autor da cartilha.'}</p><form>${caixa('u', 'Usuário', 'text', 'username')}${caixa('s', 'Senha', 'password', criar ? 'new-password' : 'current-password')}${criar ? caixa('t', 'Repita a senha', 'password', 'new-password') : ''}<p role="alert" style="color:#B3300F;min-height:1.5em;margin:10px 0"></p><button class="bt cheio" style="--mod:#0B4A40;--mod-sobre:#fff">${criar ? 'Criar acesso' : 'Entrar'}</button></form>`);
+  const f = $('form', j), m = $('[role=alert]', f), bt = $('button', f); f.u.focus();
+  f.onsubmit = async v => {
+    v.preventDefault(); const u = f.u.value, s = f.s.value, p = criar ? problema(u, s, f.t.value) : ''; if (p) { m.textContent = p; return }
+    bt.disabled = true; m.textContent = '';
+    try {
+      if (criar) { const n = await novoAcesso(u, s); original.acesso = n; liberado = true; j.close(); abrir(); App.doc.acesso = n; mudou(false); aba = 'publicar'; pintar(false); return App.aviso('Acesso criado. Publique para começar a valer.') }
+      if (await resumir(u, s, de64(a.sal), a.voltas) === a.resumo) { liberado = true; erros = 0; j.close(); return abrir() }
+      erros++; await new Promise(q => setTimeout(q, Math.min(8000, 600 * erros))); m.textContent = 'Usuário ou senha incorretos.'; f.s.value = ''; f.s.focus();
+    } catch { m.textContent = 'Não foi possível verificar o acesso neste navegador.' }
+    bt.disabled = false;
+  };
+}
+App.abrirPainel = () => { if (App.editando) return; liberado ? abrir() : pedirAcesso() };
+function abrir() {
+  const r = guarda.ler('rascunho', null); if (r?.paginas && r?.dados) { App.doc = r; if (original.acesso && !r.acessoNovo) r.acesso = original.acesso; sujo = true; App.aviso('Rascunho anterior carregado') }
   App.editando = true; document.body.classList.add('editando', 'autor'); pn.hidden = false; App.montarLista(); atualizarTudo();
-};
+}
 function atualizarTudo() { atualizar(); App.ajustar(); App.desenhar(); pintar() }
 App.aoNavegar = () => { if (App.editando && (aba === 'pagina' || aba === 'paginas')) pintar(false) };
-function fechar() { App.editando = false; document.body.classList.remove('editando'); pn.hidden = true; const id = App.lista()[App.i].id; App.montarLista(); App.i = Math.max(0, App.lista().findIndex(p => p.id === id)); App.ajustar(); App.desenhar(); if (sujo) App.aviso('O leitor só vê as mudanças depois de publicar') }
+function fechar() { App.editando = false; liberado = false; token = ''; document.body.classList.remove('editando'); pn.hidden = true; const id = App.lista()[App.i].id; App.montarLista(); App.i = Math.max(0, App.lista().findIndex(p => p.id === id)); App.ajustar(); App.desenhar(); if (sujo) App.aviso('O leitor só vê as mudanças depois de publicar') }
 
 /* ---------- eventos ---------- */
 pn.addEventListener('toggle', v => { const d = v.target.dataset?.d; if (d) v.target.open ? abertos.add(d) : abertos.delete(d) }, true);
@@ -104,7 +134,7 @@ pn.addEventListener('change', async v => {
   if ('vai' in d) return App.ir(+x.value);
   if (x.tagName === 'SELECT' && d.c) { marcar(); por(d.c, x.value); mudou(); pintar() }
   if (d.img && x.files[0]) { try { const u = await reduzir(x.files[0]); marcar(); por(d.img, u); mudou(); pintar() } catch { App.aviso('Não foi possível ler a imagem. Use JPG ou PNG.') } }
-  if ('importa' in d && x.files[0]) { try { const s = await x.files[0].text(), o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)); if (!o.paginas || !o.dados || !o.config) throw 0; marcar(); App.doc = o; mudou(false); atualizarTudo(); App.aviso('Conteúdo carregado') } catch { App.aviso('Este arquivo não é um conteudo.js da cartilha') } }
+  if ('importa' in d && x.files[0]) { try { const s = await x.files[0].text(), o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)); if (!o.paginas || !o.dados || !o.config) throw 0; marcar(); o.acesso = App.doc.acesso; App.doc = o; mudou(false); atualizarTudo(); App.aviso('Conteúdo carregado') } catch { App.aviso('Este arquivo não é um conteudo.js da cartilha') } }
 });
 const reduzir = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const e = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * e; c.height = i.height * e; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); ok(f.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .82)) }; i.onerror = no; i.src = URL.createObjectURL(f) });
 const vazio = v => typeof v === 'string' ? '' : typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : Array.isArray(v) ? (typeof v[0] === 'object' && !Array.isArray(v[0]) ? [vazio(v[0])] : v.map(vazio)) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ['tipo', 'ilustracao', 'nivel', 'minutosAula', 'semanasAno'].includes(k) ? x : vazio(x)]));
@@ -113,7 +143,7 @@ pn.addEventListener('click', async v => {
   const b = v.target.closest('button'); if (!b) return; const d = b.dataset, i = +d.i;
   if ('sair' in d) return fechar();
   if (d.aba) { aba = d.aba; return pintar(false) }
-  if ('desfaz' in d) { const s = desfazer.pop(); if (s) { App.doc = JSON.parse(s); ultimo = ''; mudou(false); atualizarTudo() } return }
+  if ('desfaz' in d) { const s = desfazer.pop(); if (s) { const ac = App.doc.acesso; App.doc = JSON.parse(s); App.doc.acesso = ac; ultimo = ''; mudou(false); atualizarTudo() } return }
   if (d.abre) { const p = App.doc.paginas.find(x => x.id === d.abre); App.irId(p.modelo === 'atividades' ? App.doc.dados.atividades[0]?.id : d.abre); return }
   const arr = d.sobe || d.desce || d.tira || d.dupla || d.mais;
   if (arr) {
@@ -131,13 +161,14 @@ pn.addEventListener('click', async v => {
   if (d.limpa) { marcar(); por(d.limpa, ''); mudou(); return pintar() }
   if ('exporta' in d) { App.baixar('conteudo.js', arquivo(), 'text/javascript'); return App.aviso('Arquivo baixado') }
   if ('restaura' in d) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Clique de novo para confirmar'; return } marcar(); App.doc = copia(original); guarda.tirar('rascunho'); sujo = false; atualizarTudo(); return App.aviso('Rascunho descartado') }
+  if ('troca' in d) { const u = $('#a-u').value, s = $('#a-s').value, e = problema(u, s, $('#a-t').value); if (e) return App.aviso(e); b.disabled = true; App.doc.acesso = await novoAcesso(u, s); App.doc.acessoNovo = true; mudou(false); pintar(); return App.aviso('Acesso trocado. Publique para começar a valer.') }
   if ('publicar' in d) publicar(b);
 });
 async function publicar(b) {
   const g = { dono: $('#g-dono').value.trim(), repo: $('#g-repo').value.trim(), ramo: $('#g-ramo').value.trim() || 'main' }, m = $('#g-msg'); token = $('#g-token').value.trim();
   const diz = (x, ok) => m.innerHTML = `<p class="ajuda" style="margin-top:12px;${ok ? '' : 'background:#FFE9E3'}">${x}</p>`;
   if (!g.dono || !g.repo || !token) return diz('Preencha usuário, repositório e token.');
-  guarda.por('github', g); b.disabled = true; b.textContent = 'Publicando';
+  delete App.doc.acessoNovo; guarda.por('github', g); b.disabled = true; b.textContent = 'Publicando';
   const u = `https://api.github.com/repos/${encodeURIComponent(g.dono)}/${encodeURIComponent(g.repo)}/contents/js/conteudo.js`, h = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
   try {
     const a = await fetch(`${u}?ref=${encodeURIComponent(g.ramo)}`, { headers: h, cache: 'no-store' });
