@@ -25,7 +25,15 @@ Abra o link com `?editar` no final: `https://SEU-USUARIO.github.io/trilha-digita
 - **Visual**: título, autoria, logotipos, link do questionário e cores.
 - **Publicar**: enviar para o GitHub ou baixar uma cópia.
 
-Tudo o que você edita fica como rascunho no seu navegador até publicar. Qualquer pessoa pode abrir o painel, mas só quem tem o token consegue publicar.
+Tudo o que você edita fica como rascunho no seu navegador até publicar.
+
+## Usuário e senha do painel
+
+No primeiro acesso, o painel pede que você crie usuário e senha. Eles passam a valer para todos **depois de publicar**. Para trocar, use a aba **Publicar**.
+
+Use uma senha só da cartilha. O repositório é público e guarda um resumo criptográfico dela, não a senha. A tela de acesso afasta curiosos, mas quem impede alterações na versão publicada é o token do GitHub: sem ele, ninguém publica.
+
+Esqueceu a senha? No GitHub, edite `js/conteudo.js`, apague o bloco `"acesso": { ... }` e a vírgula ao lado dele, e salve. O painel pedirá um novo acesso.
 
 ## Criar o token para publicar pelo painel
 
