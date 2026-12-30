@@ -7,7 +7,7 @@ window.CONTEUDO = {
   "autor": "Deyvid Kenned Teixeira de Jesus",
   "orientacao": "Prof.ª Dra. Eline Alves Santos",
   "instituicao": "PROFCOMP, Instituto Federal de Sergipe, Campus Itabaiana",
-  "versao": "Versão 1 (dezembro de 2026)",
+  "versao": "Versão 1.1",
   "linkAvaliacao": "",
   "contato": "deyvid.jesus@academico.ifs.edu.br",
   "logotipos": []
@@ -2338,5 +2338,10 @@ window.CONTEUDO = {
     "texto": "Olá, famílias da turma [turma],\n\nNossa escola vai oferecer o curso [curso], em parceria com [instituição]. Ele ajuda os estudantes a usar o computador para estudar e trabalhar, e prepara para cursos mais avançados.\n\nQuando: [dias e horários], de [data] a [data]\nOnde: [local]\nCusto: [gratuito / informar]\nQuem pode participar: [idade e critérios]\n\nPara a matrícula, tragam RG, CPF e comprovante de residência do estudante e os documentos do responsável, até [data], na secretaria.\n\nA participação exige frequência. Se houver dificuldade com transporte, horário ou acessibilidade, conversem com a gente antes da matrícula para buscarmos uma solução.\n\nEquipe gestora da escola [nome]"
    }
   ]
+ },
+ "acesso": {
+  "sal": "+apoEIaKmJrmTgCC3I3R1w==",
+  "voltas": 310000,
+  "resumo": "FZfMlMS0w9n0K30z54UZ9qU95LTL2txZTW8VdovM4JQ="
  }
 };
